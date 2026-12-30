@@ -670,11 +670,11 @@ async function loadCookieStatus() {
         const data = await resp.json();
         const el = document.getElementById('cookie-status');
         if (!el) return;
-        if (data.browser) {
-            const name = data.browser.charAt(0).toUpperCase() + data.browser.slice(1);
-            el.innerHTML = `<span class="cookie-ok">🍪 Using <strong>${name}</strong> cookies — age-restricted videos supported</span>`;
+        if (data.enabled) {
+            const label = data.mode === 'file' ? 'cookie file' : 'browser session';
+            el.innerHTML = `<span class="cookie-ok">🍪 Using <strong>${escHtml(label)}</strong> — age-restricted videos supported</span>`;
         } else {
-            el.innerHTML = `<span class="cookie-warn">⚠️ No browser found — age-restricted videos may fail. Log in to YouTube in Chrome or Edge first.</span>`;
+            el.innerHTML = `<span class="cookie-warn">⚠️ No cookie auth active — age-restricted videos may require cookies.</span>`;
         }
         el.style.display = 'block';
     } catch (_) { /* server not ready yet — ignore */ }

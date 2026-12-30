@@ -6,7 +6,7 @@ description: How to set up and run the YouTube Playlist Downloader
 
 ## First-time Setup (run once)
 
-1. Open a terminal in `c:\Users\priya\Music\YT`
+1. Open a terminal in the project root directory
 2. Run:
 ```
 setup.bat
@@ -18,7 +18,7 @@ This installs Python packages (`flask`, `yt-dlp`) and ffmpeg.
 // turbo
 3. Double-click `run.bat` OR run in terminal:
 ```
-cd c:\Users\priya\Music\YT && python app.py
+python app.py
 ```
 The browser will open at http://localhost:5000 automatically.
 

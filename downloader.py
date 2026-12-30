@@ -37,7 +37,23 @@ BLOCKED_PATHS = [
     "C:\\ProgramData",
     "C:\\System",
     "C:\\Users\\Default",
+    "/etc",
+    "/usr",
+    "/bin",
+    "/sbin",
+    "/var",
+    "/root",
+    "/proc",
+    "/sys",
+    "/boot",
+    "/lib",
+    "/lib64",
+    "/dev",
+    "/opt",
 ]
+
+# Optional sandbox root for server/cloud deployments
+DOWNLOAD_ROOT = os.environ.get("YT_DOWNLOAD_ROOT", "").strip()
 
 # Windows reserved filename characters (includes Unicode fullwidth lookalikes)
 _ILLEGAL_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]')
@@ -201,6 +217,18 @@ if FFMPEG_LOCATION == "NOT_FOUND":
 
 # ─── Browser cookie detection (for age-restricted videos) ───────────────────────
 
+def _is_cloud_env() -> bool:
+    """Detect if running in a hosted/cloud server environment."""
+    return bool(
+        DOWNLOAD_ROOT
+        or os.environ.get("PORT")
+        or os.environ.get("RENDER")
+        or os.environ.get("RAILWAY_ENVIRONMENT")
+        or os.environ.get("FLY_APP_NAME")
+        or os.environ.get("DYNO")
+    )
+
+
 def _detect_cookies() -> tuple[str, str] | None:
     """
     Detect the best available cookie source for yt-dlp.
@@ -208,21 +236,27 @@ def _detect_cookies() -> tuple[str, str] | None:
       ('file',    '/path/to/cookies.txt')   — cookie file takes top priority
       ('browser', 'firefox')                — browser name for cookiesfrombrowser
 
-    Priority order:
-      1. cookies.txt next to this script      (user-supplied, most reliable)
-      2. Firefox profile                      (no app-bound encryption, works while open)
-      3. Brave / Vivaldi / Chromium           (Chromium-based but rarely encrypted)
-      4. Edge                                 (app-bound encryption but yt-dlp can handle it)
-      5. Chrome                               (same encryption, last resort)
+    In hosted/cloud environments, local browser profile scanning is disabled
+    unless YT_ALLOW_BROWSER_COOKIES=1 is explicitly set.
     """
     LOCALAPPDATA = os.environ.get("LOCALAPPDATA", "")
     APPDATA      = os.environ.get("APPDATA", "")
 
-    # 1. User-supplied cookies.txt file (highest priority — always works)
+    # 1. Explicit YT_COOKIES_PATH env var or local cookies.txt file
+    env_cookies = os.environ.get("YT_COOKIES_PATH", "").strip()
+    if env_cookies and os.path.isfile(env_cookies):
+        print("[cookies] Loaded cookie file from YT_COOKIES_PATH.")
+        return ("file", env_cookies)
+
     cookies_file = os.path.join(_SCRIPT_DIR, "cookies.txt")
     if os.path.isfile(cookies_file):
-        print(f"[cookies] Found cookies.txt at: {cookies_file}")
+        print("[cookies] Loaded local cookies.txt.")
         return ("file", cookies_file)
+
+    allow_browser = os.environ.get("YT_ALLOW_BROWSER_COOKIES", "").strip()
+    if allow_browser == "0" or (_is_cloud_env() and allow_browser != "1"):
+        print("[cookies] Browser cookie scanning disabled in server mode.")
+        return None
 
     # 2–5. Browser profiles — Firefox first, then Chromium-based
     candidates = [
@@ -479,6 +513,9 @@ def validate_save_path(path: str) -> tuple[bool, str]:
     if not path or not isinstance(path, str):
         return False, "Save path must be a non-empty string."
 
+    if ".." in str(path):
+        return False, "Path traversal sequences (..) are not allowed."
+
     try:
         resolved = Path(path).resolve()
     except Exception:
@@ -486,12 +523,17 @@ def validate_save_path(path: str) -> tuple[bool, str]:
 
     path_str = str(resolved)
 
-    for blocked in BLOCKED_PATHS:
-        if path_str.lower().startswith(blocked.lower()):
-            return False, "Saving to system directories is not allowed."
+    if DOWNLOAD_ROOT:
+        try:
+            root_resolved = Path(DOWNLOAD_ROOT).resolve()
+            if not resolved.is_relative_to(root_resolved):
+                return False, "Save path must stay inside the configured download directory."
+        except Exception:
+            return False, "Invalid download root configuration."
 
-    if ".." in str(path):
-        return False, "Path traversal sequences (..) are not allowed."
+    for blocked in BLOCKED_PATHS:
+        if path_str == blocked or path_str.lower().startswith(blocked.lower().rstrip("\\/") + os.sep) or path_str.lower() == blocked.lower():
+            return False, "Saving to system directories is not allowed."
 
     return True, path_str
 
@@ -979,10 +1021,12 @@ def list_jobs() -> list:
                 "overall_percent": j["overall_percent"],
                 "completed_count": j["completed_count"],
                 "total_count": len(j["videos"]),
-                "save_path": j["save_path"],
+                "folder_name": os.path.basename(j["save_path"].rstrip("\\/")) or "downloads",
             }
             for j in _jobs.values()
         ]
+
+
 def check_archive(save_path: str) -> dict:
     """
     Returns info about the download archive for a given save folder.
@@ -995,7 +1039,6 @@ def check_archive(save_path: str) -> dict:
     return {
         "exists": bool(already_done),
         "count": len(already_done),
-        "archive_path": os.path.join(resolved, ARCHIVE_FILENAME),
     }
 
 

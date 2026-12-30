@@ -6,14 +6,27 @@ import os
 import json
 import time
 import threading
-import tkinter
-import tkinter.filedialog
 from flask import Flask, render_template, request, jsonify, Response, stream_with_context
 from flask_cors import CORS
 import downloader
 
 app = Flask(__name__)
-CORS(app)
+
+_raw_origins = os.environ.get("ALLOWED_ORIGINS", "").strip()
+_allowed_origins = (
+    [o.strip() for o in _raw_origins.split(",") if o.strip()]
+    if _raw_origins
+    else ["http://localhost:5000", "http://127.0.0.1:5000"]
+)
+CORS(app, resources={r"/api/*": {"origins": _allowed_origins}})
+
+
+@app.after_request
+def _add_security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 # Simple per-IP rate limiter for download endpoint
 _rate_limit: dict[str, list] = {}
@@ -38,6 +51,11 @@ def _check_rate_limit(ip: str) -> bool:
 
 # ─── Routes ────────────────────────────────────────────────────────────────────
 
+@app.route("/health")
+def health():
+    return jsonify({"status": "ok"}), 200
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -45,6 +63,10 @@ def index():
 
 @app.route("/api/fetch-info", methods=["POST"])
 def fetch_info():
+    ip = request.remote_addr or "unknown"
+    if not _check_rate_limit(ip):
+        return jsonify({"error": "Too many requests. Please wait a moment."}), 429
+
     data = request.get_json(silent=True) or {}
     url = str(data.get("url", "")).strip()
 
@@ -208,26 +230,35 @@ def check_archive():
 
 @app.route("/api/cookie-status")
 def cookie_status():
-    """Returns which browser (if any) is being used to supply cookies for age-restricted videos."""
-    return jsonify({"browser": downloader._COOKIE_BROWSER})
+    """Returns sanitized cookie authentication status without exposing local paths."""
+    src = downloader._COOKIE_SOURCE
+    return jsonify({
+        "enabled": bool(src),
+        "mode": src[0] if src else None,
+    })
 
 
 @app.route("/api/browse", methods=["POST"])
 def browse_folder():
-    """Opens a native Windows folder picker and returns the chosen path."""
+    """Opens a native desktop folder picker when running locally with GUI support."""
+    if downloader.DOWNLOAD_ROOT:
+        return jsonify({"error": "Folder browsing is disabled in server deployment mode."}), 403
     try:
+        import tkinter
+        import tkinter.filedialog
         root = tkinter.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
         folder = tkinter.filedialog.askdirectory(title="Select Download Folder")
         root.destroy()
         if folder:
-            # Validate the selected path
             valid, result = downloader.validate_save_path(folder)
             if valid:
                 return jsonify({"path": result})
             return jsonify({"error": result}), 400
         return jsonify({"path": ""})
+    except ImportError:
+        return jsonify({"error": "Folder picker is unavailable in this headless environment."}), 501
     except Exception as e:
         return jsonify({"error": f"Could not open folder dialog: {str(e)[:100]}"}), 500
 
@@ -235,9 +266,11 @@ def browse_folder():
 # ─── Main ───────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    host = os.environ.get("HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")
     print("\n" + "=" * 50)
     print("  YouTube Playlist Downloader")
-    print("  Running at http://localhost:5000")
+    print(f"  Running at http://{host}:{port}")
     print("  Press Ctrl+C to stop.")
     print("=" * 50 + "\n")
-    app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)
+    app.run(host=host, port=port, debug=False, threaded=True)
