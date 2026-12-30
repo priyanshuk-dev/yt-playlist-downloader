@@ -66,16 +66,18 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _find_ffmpeg() -> str | None:
     """
-    Exhaustive search for ffmpeg.exe on Windows.
-    Returns the directory containing ffmpeg.exe, or None if not found.
-    When None is returned, yt-dlp will NOT attempt to call ffmpeg
-    (we do this deliberately to avoid [Errno 22] from calling a missing binary).
+    Search for ffmpeg on Windows or Linux/macOS.
+    Returns None when ffmpeg is in PATH (yt-dlp default), a folder path if found
+    elsewhere, or "NOT_FOUND" if missing.
     """
     import subprocess
+    import sys
+
+    exe_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
 
     def _test_ffmpeg(folder: str) -> bool:
-        """Verify ffmpeg.exe in folder actually runs without error."""
-        exe = os.path.join(folder, "ffmpeg.exe")
+        """Verify ffmpeg binary in folder actually runs without error."""
+        exe = os.path.join(folder, exe_name)
         if not os.path.isfile(exe):
             return False
         try:
@@ -87,7 +89,7 @@ def _find_ffmpeg() -> str | None:
         except Exception:
             return False
 
-    # 1. Check PATH first
+    # 1. Check PATH first (works on Linux/Render and Windows)
     found = shutil.which("ffmpeg")
     if found:
         folder = os.path.dirname(found)
@@ -95,43 +97,42 @@ def _find_ffmpeg() -> str | None:
             print(f"[ffmpeg] Found in PATH: {folder}")
             return None  # None = use PATH, yt-dlp default
 
-    # 2. Check next to this script (user may have placed ffmpeg.exe here)
+    # 2. Check next to this script
     candidates = [
         _SCRIPT_DIR,
         os.path.join(_SCRIPT_DIR, "ffmpeg"),
         os.path.join(_SCRIPT_DIR, "ffmpeg", "bin"),
     ]
 
-    # 3. Common Windows install locations
-    candidates += [
-        r"C:\ffmpeg\bin",
-        r"C:\ffmpeg",
-        r"C:\Program Files\ffmpeg\bin",
-        r"C:\Program Files\ffmpeg",
-        r"C:\ProgramData\chocolatey\bin",
-        r"C:\tools\ffmpeg\bin",
-        r"C:\tools\ffmpeg",
-        r"C:\Program Files\ffmpeg-gyan\bin",
-    ]
+    # 3. Common Windows install locations (skip on Linux/macOS)
+    if sys.platform == "win32":
+        candidates += [
+            r"C:\ffmpeg\bin",
+            r"C:\ffmpeg",
+            r"C:\Program Files\ffmpeg\bin",
+            r"C:\Program Files\ffmpeg",
+            r"C:\ProgramData\chocolatey\bin",
+            r"C:\tools\ffmpeg\bin",
+            r"C:\tools\ffmpeg",
+            r"C:\Program Files\ffmpeg-gyan\bin",
+        ]
 
-    # 4. WinGet installs
-    localappdata = os.environ.get("LOCALAPPDATA", "")
-    if localappdata:
-        winget_base = os.path.join(localappdata, "Microsoft", "WinGet", "Packages")
-        if os.path.isdir(winget_base):
-            for entry in os.listdir(winget_base):
-                if "ffmpeg" in entry.lower() or "gyan" in entry.lower():
-                    for root, dirs, files in os.walk(
-                        os.path.join(winget_base, entry)
-                    ):
-                        if "ffmpeg.exe" in files:
-                            candidates.append(root)
-                            break
+        localappdata = os.environ.get("LOCALAPPDATA", "")
+        if localappdata:
+            winget_base = os.path.join(localappdata, "Microsoft", "WinGet", "Packages")
+            if os.path.isdir(winget_base):
+                for entry in os.listdir(winget_base):
+                    if "ffmpeg" in entry.lower() or "gyan" in entry.lower():
+                        for root, dirs, files in os.walk(
+                            os.path.join(winget_base, entry)
+                        ):
+                            if "ffmpeg.exe" in files:
+                                candidates.append(root)
+                                break
 
-    # 5. User-level AppData\Local paths
-    if localappdata:
-        for sub in ["ffmpeg\\bin", "ffmpeg"]:
-            candidates.append(os.path.join(localappdata, sub))
+        if localappdata:
+            for sub in ["ffmpeg\\bin", "ffmpeg"]:
+                candidates.append(os.path.join(localappdata, sub))
 
     for folder in candidates:
         if _test_ffmpeg(folder):
@@ -147,32 +148,23 @@ FFMPEG_LOCATION = _find_ffmpeg()
 
 def _auto_download_ffmpeg():
     """
-    Downloads ffmpeg binaries automatically using yt-dlp's built-in downloader.
-    Saves them next to this script in a 'ffmpeg' subdirectory.
-    Called in a background thread when ffmpeg is not found on the system.
-    Updates the global FFMPEG_LOCATION once done.
+    Windows-only fallback: downloads static ffmpeg binaries next to this script.
+    Never runs on Linux/cloud servers to avoid high RAM usage.
     """
     global FFMPEG_LOCATION
+    import sys
+    if sys.platform != "win32":
+        return
+
     ffmpeg_dir = os.path.join(_SCRIPT_DIR, "ffmpeg")
     os.makedirs(ffmpeg_dir, exist_ok=True)
     print("[ffmpeg] Attempting auto-download of ffmpeg binaries...")
-    try:
-        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
-        pp = FFmpegPostProcessor.__new__(FFmpegPostProcessor)
-        pp.get_ffmpeg_exe = lambda: None
-        # Use yt-dlp's FFmpegFixupM3u8PP or similar to trigger download
-        # Actually use the simpler approach via yt_dlp's _ffmpeg_subprocess
-        pass
-    except Exception:
-        pass
 
-    # Real approach: use yt-dlp's network downloader to grab a static ffmpeg build
     try:
         import urllib.request
         import zipfile
         import io
 
-        # Use the yt-dlp project's recommended static ffmpeg build for Windows x64
         FFMPEG_URL = (
             "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/"
             "ffmpeg-master-latest-win64-gpl.zip"
@@ -184,7 +176,6 @@ def _auto_download_ffmpeg():
         print("[ffmpeg] Extracting ffmpeg.exe and ffprobe.exe ...")
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
             for name in zf.namelist():
-                # Extract only ffmpeg.exe and ffprobe.exe from any subfolder
                 basename = os.path.basename(name)
                 if basename in ("ffmpeg.exe", "ffprobe.exe"):
                     target = os.path.join(ffmpeg_dir, basename)
@@ -192,7 +183,6 @@ def _auto_download_ffmpeg():
                         dst.write(src.read())
                     print(f"[ffmpeg] Extracted: {target}")
 
-        # Verify it works
         import subprocess
         result = subprocess.run(
             [os.path.join(ffmpeg_dir, "ffmpeg.exe"), "-version"],
@@ -209,8 +199,9 @@ def _auto_download_ffmpeg():
         print("[ffmpeg] Videos will still download using pre-merged format.")
 
 
-# If ffmpeg wasn't found, try to download it automatically in the background
-if FFMPEG_LOCATION == "NOT_FOUND":
+# Only auto-download ffmpeg on Windows local setups (never on Linux/cloud servers)
+import sys as _sys
+if FFMPEG_LOCATION == "NOT_FOUND" and _sys.platform == "win32":
     _ffmpeg_dl_thread = threading.Thread(target=_auto_download_ffmpeg, daemon=True)
     _ffmpeg_dl_thread.start()
 
