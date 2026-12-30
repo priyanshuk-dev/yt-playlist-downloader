@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 540" width="1100" height="540" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#475569" />
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06" />
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1100" height="540" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- Subtle Dot Grid -->
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1" fill="#E2E8F0" />
+  </pattern>
+  <rect width="1100" height="540" rx="12" fill="url(#dots)" opacity="0.6" />
+
+  <!-- Title Header -->
+  <text x="40" y="42" font-size="18" font-weight="700" fill="#0F172A">PlaylistDL (YT) — System Architecture</text>
+  <text x="40" y="64" font-size="12.5" fill="#64748B">Local YouTube Playlist &amp; Video Downloader — Highest Quality Stream Merging with Real-Time SSE Progress</text>
+
+  <!-- FRONTEND -->
+  <rect x="40" y="92" width="280" height="408" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4" />
+  <text x="58" y="118" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#475569">LOCAL WEB UI (BROWSER)</text>
+
+  <rect x="62" y="142" width="236" height="94" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#shadow)" />
+  <rect x="74" y="154" width="10" height="10" rx="2" fill="#EF4444" />
+  <text x="92" y="164" font-size="13" font-weight="700" fill="#0F172A">PlaylistDL Frontend</text>
+  <text x="74" y="184" font-size="11" fill="#64748B">templates/index.html</text>
+  <text x="74" y="200" font-size="11" fill="#64748B">static/app.js + style.css</text>
+  <text x="74" y="218" font-size="10.5" fill="#2563EB">URL validation &amp; video selection</text>
+
+  <rect x="62" y="264" width="236" height="96" rx="8" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5" filter="url(#shadow)" />
+  <rect x="74" y="276" width="10" height="10" rx="2" fill="#6366F1" />
+  <text x="92" y="286" font-size="13" font-weight="700" fill="#0F172A">Live Progress Stream</text>
+  <text x="74" y="306" font-size="11" fill="#64748B">EventSource SSE consumer</text>
+  <text x="74" y="322" font-size="11" fill="#64748B">Per-video speed, ETA &amp; %</text>
+  <text x="74" y="340" font-size="10.5" fill="#4F46E5">Auto-reconnect + retry controls</text>
+
+  <rect x="62" y="388" width="236" height="86" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#shadow)" />
+  <text x="76" y="412" font-size="12.5" font-weight="700" fill="#0F172A">Desktop Controls</text>
+  <text x="76" y="432" font-size="11" fill="#475569">• Native Tkinter folder picker</text>
+  <text x="76" y="450" font-size="11" fill="#475569">• Archive resume check</text>
+
+  <!-- FLASK SERVER -->
+  <rect x="364" y="92" width="320" height="408" rx="12" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5" stroke-dasharray="6 4" />
+  <text x="382" y="118" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#92400E">FLASK API SERVER (127.0.0.1:5000)</text>
+
+  <rect x="386" y="142" width="276" height="106" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5" filter="url(#shadow)" />
+  <rect x="398" y="154" width="10" height="10" rx="2" fill="#D97706" />
+  <text x="416" y="164" font-size="13" font-weight="700" fill="#0F172A">REST &amp; Control Routes (app.py)</text>
+  <text x="398" y="184" font-size="11" fill="#64748B">POST /api/fetch-info — Playlist metadata</text>
+  <text x="398" y="200" font-size="11" fill="#64748B">POST /api/download — Start queued job</text>
+  <text x="398" y="216" font-size="11" fill="#64748B">POST /api/cancel &amp; /api/retry</text>
+  <text x="398" y="232" font-size="11" fill="#64748B">POST /api/browse &amp; /api/check-archive</text>
+
+  <rect x="386" y="274" width="276" height="90" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5" filter="url(#shadow)" />
+  <rect x="398" y="286" width="10" height="10" rx="2" fill="#D97706" />
+  <text x="416" y="296" font-size="13" font-weight="700" fill="#0F172A">SSE Progress Generator</text>
+  <text x="398" y="316" font-size="11" fill="#64748B">GET /api/progress/&lt;job_id&gt;</text>
+  <text x="398" y="332" font-size="11" fill="#64748B">1s diff-checked state stream</text>
+  <text x="398" y="348" font-size="10.5" fill="#B45309">GET /api/job/&lt;job_id&gt; snapshot</text>
+
+  <rect x="386" y="390" width="276" height="84" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#shadow)" />
+  <text x="402" y="414" font-size="12.5" font-weight="700" fill="#0F172A">Security &amp; Validation</text>
+  <text x="402" y="434" font-size="11" fill="#475569">• Per-IP rate limiter (10 req / 60s)</text>
+  <text x="402" y="452" font-size="11" fill="#475569">• Strict YouTube URL &amp; path guards</text>
+
+  <!-- DOWNLOAD ENGINE & STORAGE -->
+  <rect x="728" y="92" width="332" height="408" rx="12" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.5" stroke-dasharray="6 4" />
+  <text x="746" y="118" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#166534">DOWNLOAD ENGINE (downloader.py)</text>
+
+  <rect x="750" y="142" width="288" height="106" rx="8" fill="#FFFFFF" stroke="#34D399" stroke-width="1.5" filter="url(#shadow)" />
+  <rect x="762" y="154" width="10" height="10" rx="2" fill="#10B981" />
+  <text x="780" y="164" font-size="13" font-weight="700" fill="#0F172A">yt-dlp Worker Thread</text>
+  <text x="762" y="184" font-size="11" fill="#64748B">Format: bestvideo+bestaudio (up to 4K/8K)</text>
+  <text x="762" y="200" font-size="11" fill="#64748B">Progress &amp; postprocessor hooks</text>
+  <text x="762" y="216" font-size="11" fill="#64748B">Cookie auto-detect + n-sig JS solver</text>
+  <text x="762" y="232" font-size="10.5" fill="#059669">Humanized retry &amp; sleep intervals</text>
+
+  <rect x="750" y="274" width="288" height="90" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5" filter="url(#shadow)" />
+  <rect x="762" y="286" width="10" height="10" rx="2" fill="#3B82F6" />
+  <text x="780" y="296" font-size="13" font-weight="700" fill="#0F172A">FFmpeg Stream Merger</text>
+  <text x="762" y="316" font-size="11" fill="#64748B">Auto-detected local / PATH ffmpeg.exe</text>
+  <text x="762" y="332" font-size="11" fill="#64748B">Muxes VP9/AV1/H.264 + Opus/M4A</text>
+  <text x="762" y="348" font-size="10.5" fill="#2563EB">Outputs clean .mp4 container</text>
+
+  <rect x="750" y="390" width="288" height="84" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#shadow)" />
+  <rect x="762" y="402" width="10" height="10" rx="2" fill="#475569" />
+  <text x="780" y="412" font-size="13" font-weight="700" fill="#0F172A">Local Disk &amp; Archive</text>
+  <text x="762" y="432" font-size="11" fill="#475569">001 - &lt;Sanitized Title&gt;.mp4</text>
+  <text x="762" y="450" font-size="11" fill="#475569">.ytdl-archive.txt (skip already downloaded)</text>
+
+  <!-- ARROWS -->
+  <!-- UI -> Flask REST -->
+  <path d="M 298 189 L 382 189" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+  <!-- Flask SSE -> UI Live Progress -->
+  <path d="M 386 319 L 302 319" fill="none" stroke="#6366F1" stroke-width="1.6" marker-end="url(#arrow)" />
+  <!-- Desktop Controls -> Flask REST -->
+  <path d="M 298 431 L 342 431 L 342 224 L 382 224" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" />
+  <!-- Flask REST -> yt-dlp -->
+  <path d="M 662 195 L 746 195" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+  <!-- yt-dlp -> Flask SSE (state updates) -->
+  <path d="M 750 230 L 704 230 L 704 319 L 666 319" fill="none" stroke="#10B981" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+  <!-- yt-dlp -> FFmpeg -->
+  <path d="M 894 248 L 894 270" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+  <!-- FFmpeg -> Local Disk -->
+  <path d="M 894 364 L 894 386" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+</svg>

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Secrets & Cookies
+cookies.txt
+.env
+.env.*
+!.env.example
+
+# Downloaded media & archives
+*.mp4
+*.mkv
+*.webm
+*.mp3
+*.m4a
+*.part
+*.ytdl
+.ytdl-archive.txt
+
+# Local ffmpeg binary
+ffmpeg/
+ffmpeg.exe
+ffprobe.exe
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
